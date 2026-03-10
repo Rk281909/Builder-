@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Website Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-deep:#07070e;--bg-primary:#0a0a14;--bg-secondary:#10101f;
+  --bg-tertiary:#161630;--bg-editor:#0c0c18;--border:#1e1e3a;
+  --border-hover:#2d2d55;--text-primary:#e2e8f0;--text-secondary:#94a3b8;
+  --text-muted:#505078;--accent:#6366f1;--accent2:#a855f7;
+  --glow:rgba(99,102,241,.12);--success:#22c55e;--warning:#f59e0b;
+  --error:#ef4444;--radius:10px
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg-deep);color:var(--text-primary);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#1e1e3a;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#2d2d55}
+
+/* ═══ HEADER ═══ */
+.header{display:flex;align-items:center;padding:10px 20px;background:var(--bg-secondary);border-bottom:1px solid var(--border);gap:14px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap;letter-spacing:-.3px}
+.logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:grid;place-items:center;font-size:16px;box-shadow:0 0 20px rgba(99,102,241,.25)}
+.status{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);white-space:nowrap;margin-left:auto;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text-muted);transition:.3s}
+.dot.ready{background:var(--success);box-shadow:0 0 8px var(--success)}
+.dot.gen{background:var(--warning);box-shadow:0 0 8px var(--warning);animation:pulse 1.2s infinite}
+.dot.err{background:var(--error);box-shadow:0 0 8px var(--error)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ═══ PROMPT BAR ═══ */
+.prompt-bar{display:flex;align-items:flex-end;padding:12px 20px;background:var(--bg-secondary);border-bottom:1px solid var(--border);gap:10px;flex-shrink:0}
+.prompt-wrap{flex:1;position:relative}
+.prompt{width:100%;padding:11px 16px;background:var(--bg-deep);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-primary);font-family:'Inter',sans-serif;font-size:13.5px;outline:none;resize:none;min-height:44px;max-height:110px;transition:border .25s,box-shadow .25s;line-height:1.5}
+.prompt:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.prompt::placeholder{color:var(--text-muted)}
+.btn-gen{padding:11px 26px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:var(--radius);color:#fff;font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:opacity .2s,transform .15s;min-height:44px;box-shadow:0 4px 15px rgba(99,102,241,.3)}
+.btn-gen:hover:not(:disabled){opacity:.92;transform:translateY(-1px)}
+.btn-gen:active:not(:disabled){transform:scale(.98)}
+.btn-gen:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.btn-gen.loading .spinner{display:block}
+.btn-gen.loading .btn-label{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══ MAIN LAYOUT ═══ */
+.main{flex:1;display:flex;overflow:hidden}
+
+/* ═══ CODE PANEL ═══ */
+.code-panel{width:48%;display:flex;flex-direction:column;border-right:1px solid var(--border);min-width:0}
+.panel-bar{display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:var(--bg-tertiary);border-bottom:1px solid var(--border);height:38px;flex-shrink:0}
+.panel-title{font-size:11.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:6px}
+.actions{display:flex;gap:3px}
+.btn-a{padding:5px 10px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text-muted);font-family:'Inter',sans-serif;font-size:11px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:4px;transition:.2s}
+.btn-a:hover{background:var(--bg-deep);color:var(--text-primary);border-color:var(--border-hover)}
+.btn-a.ok{color:var(--success);border-color:rgba(34,197,94,.4)}
+
+.editor-wrap{flex:1;display:flex;overflow:hidden;position:relative}
+.lines{width:48px;background:var(--bg-primary);padding:14px 10px 14px 0;font-family:'JetBrains Mono','Consolas',monospace;font-size:12.5px;line-height:1.65;color:var(--text-muted);text-align:right;overflow:hidden;user-select:none;border-right:1px solid var(--border);flex-shrink:0;white-space:pre}
+.editor{flex:1;padding:14px 16px;background:var(--bg-editor);border:none;color:var(--text-primary);font-family:'JetBrains Mono','Consolas',monospace;font-size:12.5px;line-height:1.65;resize:none;outline:none;overflow:auto;white-space:pre;tab-size:2}
+.editor::placeholder{color:var(--text-muted);opacity:.5}
+
+/* ═══ PREVIEW PANEL ═══ */
+.preview-panel{flex:1;display:flex;flex-direction:column;min-width:0}
+.preview{flex:1;border:none;background:#fff;display:block}
+
+/* ═══ TOAST ═══ */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);padding:10px 22px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:var(--radius);font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:8px;opacity:0;transition:.35s cubic-bezier(.4,0,.2,1);z-index:999;box-shadow:0 10px 40px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:800px){
+  .main{flex-direction:column}
+  .code-panel{width:100%;height:50%;border-right:none;border-bottom:1px solid var(--border)}
+  .preview-panel{height:50%}
+  .logo-text{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ━━━ HEADER ━━━ -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-text">CodeStream&nbsp;AI</span>
+  </div>
+  <div class="status">
+    <div class="dot" id="dot"></div>
+    <span id="statusTxt">Ready</span>
+  </div>
+</header>
+
+<!-- ━━━ PROMPT ━━━ -->
+<div class="prompt-bar">
+  <div class="prompt-wrap">
+    <textarea class="prompt" id="prompt" rows="1" placeholder="Describe the website you want to build…  (Ctrl + Enter)"></textarea>
+  </div>
+  <button class="btn-gen" id="genBtn">
+    <span class="btn-label">🚀 Generate</span>
+    <div class="spinner"></div>
+  </button>
+</div>
+
+<!-- ━━━ MAIN ━━━ -->
+<main class="main">
+  <!-- Code Panel -->
+  <section class="code-panel">
+    <div class="panel-bar">
+      <div class="panel-title"><span>‹›</span> Code</div>
+      <div class="actions">
+        <button class="btn-a" id="copyBtn">📋 Copy</button>
+        <button class="btn-a" id="dlBtn">⬇ Save</button>
+      </div>
+    </div>
+    <div class="editor-wrap">
+      <div class="lines" id="lines" aria-hidden="true">1
+</div>
+      <textarea class="editor" id="editor" spellcheck="false" wrap="off" placeholder="// Generated code appears here…"></textarea>
+    </div>
+  </section>
+
+  <!-- Preview Panel -->
+  <section class="preview-panel">
+    <div class="panel-bar">
+      <div class="panel-title">🌐 Preview</div>
+      <div class="actions">
+        <button class="btn-a" id="fsBtn">⛶ Fullscreen</button>
+      </div>
+    </div>
+    <iframe class="preview" id="preview" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"></iframe>
+  </section>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DOM REFERENCES
+   ═══════════════════════════════════════════ */
+const $  = id => document.getElementById(id);
+const prompt   = $('prompt'),   genBtn  = $('genBtn');
+const editor   = $('editor'),   lines   = $('lines');
+const preview  = $('preview'),  copyBtn = $('copyBtn');
+const dlBtn    = $('dlBtn'),    fsBtn   = $('fsBtn');
+const dot      = $('dot'),      stTxt   = $('statusTxt');
+const toast    = $('toast');
+
+/* ═══════════════════════════════════════════
+   CONFIG
+   ═══════════════════════════════════════════ */
+const API  = 'https://openrouter.ai/api/v1/chat/completions';
+const KEY  = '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';
+const MODEL= 'google/gemini-2.5-flash-lite-preview-09-2025';
+const SYS  = `You are an expert front-end developer. Generate a COMPLETE, single-file HTML page (with embedded <style> and <script>) based on the user's request. Output ONLY raw HTML — no markdown fences, no explanations. Start with <!DOCTYPE html>.`;
+
+/* ═══════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════ */
+let generating = false, rawBuf = '', abort = null, lastLC = 0;
+
+/* ═══════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════ */
+function notify(msg, ms = 2800) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), ms);
+}
+
+function status(cls, txt) {
+  dot.className = 'dot ' + cls;
+  stTxt.textContent = txt;
+}
+
+function setLoading(on) {
+  generating = on;
+  genBtn.disabled = on;
+  genBtn.classList.toggle('loading', on);
+  prompt.disabled = on;
+  editor.readOnly = on;
+}
+
+/* ── Regex: strip markdown fences ── */
+function strip(raw) {
+  // opening:  ```html  |  ```HTML  |  ```htm  |  ```
+  let s = raw.replace(/^\s*```(?:html?|HTML?)?\s*\n?/, '');
+  // closing:  ```
+  s = s.replace(/\n?\s*```\s*$/, '');
+  return s;
+}
+
+/* ── Line numbers ── */
+function updateLines() {
+  const c = Math.max(1, (editor.value.match(/\n/g) || []).length + 1);
+  if (c === lastLC) return;
+  lastLC = c;
+  let t = '';
+  for (let i = 1; i <= c; i++) t += i + '\n';
+  lines.textContent = t;
+}
+
+/* ── Scroll sync ── */
+function syncScroll() { lines.scrollTop = editor.scrollTop; }
+function scrollBottom() {
+  editor.scrollTop = editor.scrollHeight;
+  syncScroll();
+}
+
+/* ── Debounced iframe update (rAF) ── */
+let rafPending = false, rafHTML = '';
+function schedulePreview(html) {
+  rafHTML = html;
+  if (!rafPending) {
+    rafPending = true;
+    requestAnimationFrame(() => {
+      preview.srcdoc = rafHTML;
+      rafPending = false;
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════
+   STREAMING GENERATE
+   ═══════════════════════════════════════════ */
+async function generate() {
+  const userMsg = prompt.value.trim();
+  if (!userMsg) { notify('⚠️  Enter a prompt first'); prompt.focus(); return; }
+
+  /* reset */
+  rawBuf = ''; lastLC = 0;
+  editor.value = '';
+  updateLines();
+  preview.srcdoc = '';
+  setLoading(true);
+  status('gen', 'Generating…');
+
+  if (abort) abort.abort();
+  abort = new AbortController();
+
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + KEY,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': location.href,
+        'X-OpenRouter-Title': 'CodeStream AI'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        stream: true,
+        messages: [
+          { role: 'system', content: SYS },
+          { role: 'user',   content: userMsg }
+        ]
+      }),
+      signal: abort.signal
+    });
+
+    if (!res.ok) throw new Error('API ' + res.status + ': ' + (await res.text()).slice(0, 200));
+
+    /* ── Read SSE stream ── */
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let sseBuf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      sseBuf += decoder.decode(value, { stream: true });
+      const parts = sseBuf.split('\n');
+      sseBuf = parts.pop();                 // keep incomplete line
+
+      for (const line of parts) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data: ')) continue;
+        const payload = trimmed.slice(6);
+        if (payload === '[DONE]') continue;
+
+        try {
+          const json = JSON.parse(payload);
+          const delta = json.choices?.[0]?.delta?.content;
+          if (!delta) continue;
+
+          rawBuf += delta;
+          const clean = strip(rawBuf);
+          editor.value = clean;
+          updateLines();
+          scrollBottom();
+          schedulePreview(clean);
+        } catch (_) { /* skip malformed chunks */ }
+      }
+    }
+
+    /* ── Final flush ── */
+    const final = strip(rawBuf);
+    editor.value = final;
+    updateLines();
+    scrollBottom();
+    preview.srcdoc = final;
+
+    status('ready', 'Complete');
+    notify('✅  Website generated!');
+
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      status('', 'Cancelled');
+      notify('🛑  Cancelled');
+    } else {
+      console.error(err);
+      status('err', 'Error');
+      notify('❌  ' + err.message);
+    }
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   EVENT LISTENERS
+   ═══════════════════════════════════════════ */
+
+/* Generate */
+genBtn.addEventListener('click', generate);
+prompt.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generate(); }
+});
+
+/* Auto-resize prompt */
+prompt.addEventListener('input', () => {
+  prompt.style.height = 'auto';
+  prompt.style.height = Math.min(prompt.scrollHeight, 110) + 'px';
+});
+
+/* Scroll sync */
+editor.addEventListener('scroll', syncScroll);
+
+/* Manual edits → live preview */
+editor.addEventListener('input', () => {
+  if (!generating) { updateLines(); schedulePreview(editor.value); }
+});
+
+/* Tab key inserts spaces */
+editor.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = editor.selectionStart, en = editor.selectionEnd;
+    editor.value = editor.value.substring(0, s) + '  ' + editor.value.substring(en);
+    editor.selectionStart = editor.selectionEnd = s + 2;
+    if (!generating) { updateLines(); schedulePreview(editor.value); }
+  }
+});
+
+/* ── Copy ── */
+copyBtn.addEventListener('click', async () => {
+  if (!editor.value) { notify('⚠️  Nothing to copy'); return; }
+  try {
+    await navigator.clipboard.writeText(editor.value);
+    copyBtn.classList.add('ok'); copyBtn.textContent = '✅ Copied!';
+    notify('📋  Copied to clipboard');
+    setTimeout(() => { copyBtn.classList.remove('ok'); copyBtn.textContent = '📋 Copy'; }, 2000);
+  } catch { notify('❌  Copy failed'); }
+});
+
+/* ── Download ── */
+dlBtn.addEventListener('click', () => {
+  if (!editor.value) { notify('⚠️  Nothing to save'); return; }
+  const blob = new Blob([editor.value], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'), { href: url, download: 'website.html' });
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  notify('⬇️  Downloaded website.html');
+});
+
+/* ── Fullscreen ── */
+fsBtn.addEventListener('click', () => {
+  const el = preview;
+  const rfs = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+  if (rfs) rfs.call(el); else notify('⚠️  Fullscreen not supported');
+});
+
+/* ═══════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════ */
+updateLines();
+status('ready', 'Ready');
+
+/* Default preview placeholder */
+preview.srcdoc = `<html><body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui,sans-serif;background:#0a0a14;color:#505078;text-align:center"><div><div style="font-size:56px;margin-bottom:12px;opacity:.25">🌐</div><p style="font-size:14px;margin:0">Your website will render here</p><p style="font-size:11px;margin-top:6px;opacity:.6">Enter a prompt and hit Generate</p></div></body></html>`;
+</script>
+</body>
+</html>
